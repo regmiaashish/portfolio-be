@@ -172,6 +172,10 @@ Conventions:
   best-effort and never fails a request. Tests use `tests/content_fakes.py`; never real S3.
 - Seed: `src/data/seed_content.json` via `scripts/seed_content.py` / `make seed-content`, which only
   fills empty tables (never overwrites admin edits).
+- Sync: `scripts/sync_content.py` (dry run; `--apply` writes) brings a database that already has
+  content up to the seed: matches projects by slug (`RENAMES` for renamed ones), career by company
+  and period, skills by title; uploads the screenshots in `src/data/project_images/` (listed in
+  `images.json`) once; only changes the profile's role and summary; never deletes.
 - Uploads have a `purpose` (`UPLOAD_RULES` in `content_schema.py`): `project_image` (images,
   `projects/` folder) or `resume` (PDF, `resume/` folder). A key from one folder is never valid
   for the other. Replacing the profile's `resume_url` deletes the old PDF only when it lives under
