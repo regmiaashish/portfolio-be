@@ -56,6 +56,48 @@ UploadContentType = Literal[
 ]
 UploadPurpose = Literal["project_image", "resume"]
 
+# Phase 11: the public site's look, chosen in the admin. Keep in sync with the frontend
+# registry (Portfolio-Website src/appearance/). "console" + "marigold" is the original design.
+TemplateName = Literal[
+    "console",
+    # v1 options
+    "calm",
+    "festival",
+    "launch",
+    "swiss",
+    "bento",
+    "terminal",
+    "blueprint",
+    "editorial",
+    "desktop",
+    "brutal",
+    # v2 options
+    "system",
+    "workstation",
+    "pastel",
+    "zine",
+    "receipt",
+    "blocks",
+]
+PaletteName = Literal[
+    "marigold",
+    "onebit",
+    "putty",
+    "lavender",
+    "newsprint",
+    "receipt",
+    "tomato",
+    "mellow",
+    "cobalt",
+    "midnight",
+    "graphite",
+    "phosphor",
+    "blueprint",
+    "terracotta",
+]
+DEFAULT_TEMPLATE: TemplateName = "console"
+DEFAULT_PALETTE: PaletteName = "marigold"
+
 EXTENSIONS: dict[str, str] = {
     "image/png": "png",
     "image/jpeg": "jpg",
@@ -129,6 +171,11 @@ class ProfileInput(_Input):
     phone: PhoneInput | None = None
     socials: Annotated[list[SocialInput], Field(max_length=8)] = []
     resume_url: HttpUrlText | None = None
+
+
+class AppearanceInput(_Input):
+    template: TemplateName
+    palette: PaletteName
 
 
 class ImageInput(_Input):
@@ -235,6 +282,11 @@ class ProfileOut(BaseModel):
     resume_url: str | None
 
 
+class AppearanceOut(BaseModel):
+    template: TemplateName = DEFAULT_TEMPLATE
+    palette: PaletteName = DEFAULT_PALETTE
+
+
 class ImageOut(BaseModel):
     url: str
     alt: str
@@ -282,6 +334,7 @@ class ContentOut(BaseModel):
     projects: list[ProjectOut]
     career: list[CareerOut]
     skills: list[SkillGroupOut]
+    appearance: AppearanceOut
     updated_at: datetime
 
 
@@ -309,6 +362,7 @@ class AdminContentOut(BaseModel):
     projects: list[AdminProjectOut]
     career: list[AdminCareerOut]
     skills: list[AdminSkillGroupOut]
+    appearance: AppearanceOut
     updated_at: datetime | None
 
 

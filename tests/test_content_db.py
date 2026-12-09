@@ -12,13 +12,15 @@ from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
 from src.core.exceptions import ConflictError
-from src.models.content_model import CareerEntry, Project, SiteProfile, SkillGroup
+from src.models.content_model import CareerEntry, Project, SiteAppearance, SiteProfile, SkillGroup
 from src.repositories.content_repo import (
+    AppearanceRepository,
     CareerRepository,
     ProfileRepository,
     ProjectRepository,
     SkillGroupRepository,
 )
+from src.schemas.content_schema import AppearanceInput
 from src.services.content_service import ContentService
 from tests.test_migrations import TEST_DATABASE_URL, _alembic
 
@@ -35,6 +37,7 @@ def _service(session: AsyncSession) -> ContentService:
         CareerRepository(session),
         SkillGroupRepository(session),
         storage=None,
+        appearance=AppearanceRepository(session),
     )
 
 
@@ -47,7 +50,7 @@ async def test_seed_is_idempotent_and_repositories_work(tmp_path):
     sessions = async_sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
     try:
         async with sessions() as session:
-            for model in (Project, CareerEntry, SkillGroup, SiteProfile):
+            for model in (Project, CareerEntry, SkillGroup, SiteProfile, SiteAppearance):
                 await session.execute(delete(model))
             await session.commit()
 
@@ -111,5 +114,16 @@ async def test_seed_is_idempotent_and_repositories_work(tmp_path):
             reordered_slugs = [p.slug for p in await service.projects.list_published()]
             assert [slug for slug, _ in entries] == reordered_slugs
             assert len(entries) == 5
+
+        # Phase 11: no row means the original design; saving twice updates the single row.
+        async with sessions() as session:
+            service = _service(session)
+            assert (await service.public_content()).appearance.template == "console"
+            await service.update_appearance(AppearanceInput(template="zine", palette="putty"))
+            await service.update_appearance(AppearanceInput(template="blocks", palette="tomato"))
+        async with sessions() as session:
+            appearance = (await _service(session).public_content()).appearance
+            assert (appearance.template, appearance.palette) == ("blocks", "tomato")
+            assert await session.scalar(select(func.count()).select_from(SiteAppearance)) == 1
     finally:
         await engine.dispose()

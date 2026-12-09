@@ -21,8 +21,9 @@ from src.core.exceptions import (
     StorageError,
     UnprocessableError,
 )
-from src.models.content_model import CareerEntry, Project, SiteProfile, SkillGroup
+from src.models.content_model import CareerEntry, Project, SiteAppearance, SiteProfile, SkillGroup
 from src.repositories.content_repo import (
+    AppearanceRepository,
     CareerRepository,
     OrderedRepository,
     ProfileRepository,
@@ -36,6 +37,8 @@ from src.schemas.content_schema import (
     AdminImageOut,
     AdminProjectOut,
     AdminSkillGroupOut,
+    AppearanceInput,
+    AppearanceOut,
     CareerInput,
     CareerOut,
     ContentOut,
@@ -100,6 +103,20 @@ def profile_out(profile: SiteProfile) -> ProfileOut:
         socials=[SocialOut(**social) for social in profile.socials or []],
         resume_url=profile.resume_url,
     )
+
+
+def appearance_out(row: SiteAppearance | None) -> AppearanceOut:
+    """The stored choice; the defaults (the original design) when nothing was saved yet, or
+    when a stored value is no longer offered (e.g. a template that was removed)."""
+    if row is None:
+        return AppearanceOut()
+    try:
+        return AppearanceOut(template=row.template, palette=row.palette)
+    except ValueError:
+        logger.warning(
+            "Stored appearance {}/{} is not offered; using defaults", row.template, row.palette
+        )
+        return AppearanceOut()
 
 
 def _image_fields(project: Project) -> dict[str, Any] | None:
@@ -215,7 +232,10 @@ class ContentService:
         career: CareerRepository,
         skills: SkillGroupRepository,
         storage: StorageService | None,
+        appearance: AppearanceRepository | None = None,
     ):
+        # appearance is None only in scripts that never read or change it (the seed script).
+        self.appearance = appearance
         self.profiles = profiles
         self.projects = projects
         self.career = career
@@ -241,6 +261,7 @@ class ContentService:
             projects=[project_out(project) for project in projects],
             career=[career_out(entry) for entry in career],
             skills=[skill_out(group) for group in skills],
+            appearance=await self._appearance(),
             updated_at=updated or profile.updated_at,
         )
 
@@ -254,6 +275,7 @@ class ContentService:
             projects=[admin_project_out(project) for project in projects],
             career=[admin_career_out(entry) for entry in career],
             skills=[admin_skill_out(group) for group in skills],
+            appearance=await self._appearance(),
             updated_at=_latest(
                 [
                     profile.updated_at if profile else None,
@@ -307,6 +329,18 @@ class ContentService:
         if old_key and old_resume != saved.resume_url:
             await self._delete_object(old_key)
         return profile_out(saved)
+
+    # --- Appearance ----------------------------------------------------------------------
+
+    async def _appearance(self) -> AppearanceOut:
+        return appearance_out(await self.appearance.get() if self.appearance else None)
+
+    async def update_appearance(self, data: AppearanceInput) -> AppearanceOut:
+        if self.appearance is None:
+            raise RuntimeError("ContentService was built without an appearance repository")
+        return appearance_out(
+            await self.appearance.save(template=data.template, palette=data.palette)
+        )
 
     # --- Projects ------------------------------------------------------------------------
 

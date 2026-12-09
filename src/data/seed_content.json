@@ -1,10 +1,10 @@
 {
   "profile": {
     "name": "Aashish Regmi",
-    "role": "Backend & AI engineer",
+    "role": "Backend-focused full-stack developer",
     "location": "Kathmandu, Nepal",
     "tagline": "I build backends that stay up and AI that ships.",
-    "summary": "Junior backend developer at Fagoon AI, building RESTful APIs and backend infrastructure. I've shipped production systems across AI platforms, SaaS and real estate with Python, FastAPI, Django, GCP, Docker, PostgreSQL, MongoDB, Twilio and ElevenLabs.",
+    "summary": "Backend-focused full-stack developer at Fagoon AI. I design multi-tenant SaaS backends (PostgreSQL row-level security, payments, background workers) and wire AI into them: voice agents, RAG and tool-calling assistants, with Python, FastAPI and Next.js.",
     "email": "regmiaashish660@gmail.com",
     "phone": {
       "display": "+977 9840046034",
@@ -31,6 +31,159 @@
   },
   "projects": [
     {
+      "slug": "cod2connect",
+      "name": "Connect",
+      "category": "Multi-tenant SaaS platform",
+      "summary": "One workspace that gives small businesses in 25 industries a website, bookings, products, orders, CRM and payments. A FastAPI modular monolith with PostgreSQL row-level security, an outbox and workers, and Stripe and Fonepay payments.",
+      "stack": [
+        "FastAPI",
+        "Python",
+        "PostgreSQL",
+        "Row-level security",
+        "asyncpg",
+        "Alembic",
+        "Redis",
+        "ARQ workers",
+        "Stripe",
+        "Fonepay",
+        "S3 / MinIO",
+        "Neon",
+        "pytest + testcontainers",
+        "Next.js"
+      ],
+      "repo_url": null,
+      "demo_url": "https://connect.cod2connect.com",
+      "case_study": {
+        "problem": "Small businesses (cleaners, salons, clinics, restaurants, gyms, law firms, estate agents) need a website plus day-to-day operations tooling, and an agency needs to set them up quickly, without building a separate product for every industry.",
+        "role": "Co-built the backend with one other developer (about half of the commits and ~50k lines); the Next.js frontend is a teammate's. I built the first identity and auth layer, most of the scheduling engine, payments, forms, notifications, CRM, tenants and billing, and a later batch of team roles, invitations and audit, orders, analytics, branches and version history.",
+        "decisions": [
+          "Industries are declarative compositions of 23 shared engines (scheduling, commerce, payments, CRM, forms, memberships…), never per-industry code.",
+          "Tenant isolation is enforced by PostgreSQL row-level security, with a non-owner runtime role separate from the migration role.",
+          "Raw parameterised SQL with asyncpg instead of an ORM, so RLS, locking and query plans stay reviewable; CI rejects string-built SQL.",
+          "A modular monolith with layered engines; CI scripts block cross-module imports and routes without a permission check.",
+          "Side effects go through a transactional outbox and ARQ workers; public writes, webhooks and payments take idempotency keys.",
+          "Payments and email sit behind provider-neutral adapters (Stripe, Fonepay)."
+        ],
+        "result": "Deployed and going through acceptance testing: about 47k lines of Python, 350+ API routes, 67 hand-written migrations and roughly 620 tests that run against a real PostgreSQL in CI."
+      },
+      "image": null,
+      "published": true
+    },
+    {
+      "slug": "ai-calling-platform",
+      "name": "CallingAgent.AI",
+      "category": "Multi-tenant AI voice calling platform",
+      "summary": "SaaS where each agency runs its own AI voice agent to call its leads: an isolated database per agency, one-click ElevenLabs and Twilio setup, and transcripts, summaries, sentiment and recordings saved after every call.",
+      "stack": [
+        "FastAPI",
+        "Python",
+        "MongoDB",
+        "Redis",
+        "Celery",
+        "ElevenLabs",
+        "Twilio",
+        "Gemini",
+        "OpenAI TTS",
+        "Google Cloud Storage",
+        "JWT",
+        "Docker",
+        "nginx"
+      ],
+      "repo_url": null,
+      "demo_url": null,
+      "case_study": {
+        "problem": "The first version served one customer with a hand-built Twilio and LLM loop. Fagoon wanted a SaaS where every agency runs its own AI caller on its own number and knowledge base.",
+        "role": "Rebuilt it as a multi-tenant platform in 2026 (every commit this year is mine) and deployed it with Docker and nginx. The Next.js frontend is a teammate's; I integrated and served it.",
+        "decisions": [
+          "A shared database plus one database per agency; the tenant comes from the signed-in user, and webhooks (which carry no token) find it by conversation id.",
+          "Connecting an agency is one click: it creates the ElevenLabs agent, attaches the agency's documents as its knowledge base and links its Twilio number.",
+          "Each agency's Twilio credentials are encrypted at rest.",
+          "The post-call webhook stores transcript, summary, sentiment, outcome and the recording, served back through short-lived signed URLs.",
+          "A voice assistant that creates a lead and starts a call from speech, with confirm and correct steps."
+        ],
+        "result": "Running on Fagoon's infrastructure, with a technical summary and deployment runbook for the team."
+      },
+      "image": null,
+      "published": true
+    },
+    {
+      "slug": "adrenaline",
+      "name": "Adrenaline",
+      "category": "Multi-tenant gym SaaS + member app",
+      "summary": "Gym platform that connects members, trainers and owners: trainer-built plans, logged and trainer-verified workouts that earn points, bookings, QR check-in, a 24/7 AI coach, eSewa and Khalti payments, and owner dashboards for salaries and cash flow.",
+      "stack": [
+        "FastAPI",
+        "Python",
+        "PostgreSQL",
+        "Row-level security",
+        "SQLAlchemy",
+        "Alembic",
+        "pgvector",
+        "Gemini",
+        "Claude",
+        "eSewa",
+        "Khalti",
+        "Firebase FCM",
+        "Docker",
+        "Cloud Build",
+        "Cloud Run"
+      ],
+      "repo_url": null,
+      "demo_url": "https://adrenaline.devfagoon.online",
+      "case_study": {
+        "problem": "Gyms needed one platform for owners, trainers and members, where effort is provable: trainers build the plans, members log every set, trainers verify it, and verified work turns into rewards. Payments had to work in Nepal.",
+        "role": "Largest contributor on a shared team, from its first version as Gains Garage to the Adrenaline release. I moved it from a MongoDB database per gym to one PostgreSQL database with row-level security, and built workout, meal and water logging, gamification and leaderboards, bookings, payments and subscriptions, trainer salaries, the AI coach, QR door check-in and the Play Store release.",
+        "decisions": [
+          "Tenant isolation with forced PostgreSQL RLS policies driven by per-transaction session settings, plus explicit tenant filters.",
+          "Prices are recomputed on the server from the purchased item; eSewa uses a signed form and Khalti a lookup check; renewals stack on the current plan.",
+          "The AI coach uses RAG over pgvector and calls tools such as booking a session or logging a meal, streamed to the app over SSE.",
+          "A PostgreSQL job queue (FOR UPDATE SKIP LOCKED) with retries and backoff, written as a transactional outbox.",
+          "Trainer salaries support partial payments, bonuses and deductions; a per-gym rotating QR code opens the door.",
+          "Cloud Build runs migrations before every Cloud Run deploy."
+        ],
+        "result": "Live as Adrenaline, with the member app on the App Store and Google Play; 71 migrations across about 29 modules."
+      },
+      "image": null,
+      "published": true
+    },
+    {
+      "slug": "essential-rms",
+      "name": "Essential RMS",
+      "category": "Multi-tenant restaurant POS",
+      "summary": "Restaurant POS and operations backend: orders with modifiers routed to the kitchen, split bills, end-of-day cash-up, reservations with QR check-in, staff rosters, stock and expenses, with Stripe subscriptions.",
+      "stack": [
+        "FastAPI",
+        "Python",
+        "PostgreSQL",
+        "Row-level security",
+        "asyncpg",
+        "Alembic",
+        "Redis",
+        "Stripe",
+        "Firebase FCM",
+        "Argon2 + JWT",
+        "structlog",
+        "Docker",
+        "GitHub Actions"
+      ],
+      "repo_url": null,
+      "demo_url": null,
+      "case_study": {
+        "problem": "Restaurants needed a POS that survives a busy service: retry-safe orders, accurate money and clear rules when a subscription lapses.",
+        "role": "Majority contributor after a teammate built the MVP core (orders, bills, end of day). I built the workforce module, push notifications, dashboards, reservations, rosters, prep timers, expenses and cash flow, the stock ledger, purchases, Stripe subscription handling and the Play Store review build.",
+        "decisions": [
+          "Tenant isolation with PostgreSQL row-level security.",
+          "Every write is idempotent, so the app can retry safely on a bad connection.",
+          "Money is never a float.",
+          "A lapsed subscription returns 402, so the app can tell \"fixed by paying\" from \"ask a manager\".",
+          "make audit checks 113 schema rules against the live database; make drill proves the backup by restoring it."
+        ],
+        "result": "MVP complete and the companion app through Play Store review: 67 migrations and about 480 tests."
+      },
+      "image": null,
+      "published": true
+    },
+    {
       "slug": "fagoon-upgrade",
       "name": "Fagoon Upgrade",
       "category": "Open-source AI platform",
@@ -46,45 +199,116 @@
       ],
       "repo_url": null,
       "demo_url": null,
-      "image": null,
       "case_study": null,
+      "image": null,
       "published": true
     },
     {
-      "slug": "gains-garage",
-      "name": "Gains Garage backend",
-      "category": "SaaS with generative AI",
-      "summary": "Production APIs for the Gains Garage SaaS platform, including Stripe billing.",
+      "slug": "ai-home-design",
+      "name": "AI home-design backend",
+      "category": "Generative AI + cost estimation",
+      "summary": "Backend for an AI home-design app: Gemini room restyling and 3D floor-plan renders on durable job workers, RAG over an admin-curated library, and deterministic construction cost estimates from versioned price catalogues.",
       "stack": [
         "FastAPI",
+        "Python",
         "PostgreSQL",
-        "NeonDB",
-        "GCP",
-        "Stripe"
+        "pgvector",
+        "asyncpg",
+        "Alembic",
+        "Redis",
+        "Gemini",
+        "MinIO",
+        "IBM Cloud Object Storage",
+        "ReportLab",
+        "Pillow",
+        "Argon2 + JWT",
+        "Docker"
       ],
       "repo_url": null,
       "demo_url": null,
+      "case_study": {
+        "problem": "A construction company wanted customers to get design ideas from a photo or a description, plus a build cost they can trust.",
+        "role": "Built the whole backend myself, for a Fagoon client.",
+        "decisions": [
+          "AI never sets prices: costs come from deterministic decimal formulas over versioned price catalogues.",
+          "Generation jobs live in a persistent queue, so renders survive restarts.",
+          "Fake AI providers by default for offline development; Gemini is switched on by config.",
+          "Pluggable media storage (MinIO locally, IBM Cloud Object Storage in production).",
+          "Floor plans imported from drawings, with multi-floor 3D renders."
+        ],
+        "result": "Deployed for the client: 20 migrations and 38 test files."
+      },
       "image": null,
-      "case_study": null,
       "published": true
     },
     {
       "slug": "alliance",
-      "name": "Alliance backend",
-      "category": "AI calling platform",
-      "summary": "An automated AI calling pipeline built on Twilio and ElevenLabs voice.",
+      "name": "Real-estate AI calling backend",
+      "category": "AI voice agent for lead calls",
+      "summary": "Backend for a real-estate agency's AI outbound calls: lead import from CSV and PDF, instant, bulk and scheduled calls through ElevenLabs and Twilio, post-call analysis and Stripe subscription billing.",
       "stack": [
         "FastAPI",
         "Python",
         "MongoDB",
-        "Twilio",
         "ElevenLabs",
-        "Stripe"
+        "Twilio",
+        "APScheduler",
+        "Stripe",
+        "Google Cloud Storage",
+        "pdfplumber",
+        "SlowAPI",
+        "JWT",
+        "Docker"
       ],
       "repo_url": null,
       "demo_url": null,
+      "case_study": {
+        "problem": "A real-estate agency wanted an AI voice agent to call its leads, on a schedule, with billing.",
+        "role": "Wrote about three quarters of it, from the first commit.",
+        "decisions": [
+          "Scheduled calls persist in MongoDB, so they survive restarts and can be listed or cancelled.",
+          "Bulk calls run concurrently, capped at five at a time.",
+          "Stripe customers, subscriptions, the billing portal and a signature-checked webhook that records every transaction.",
+          "Rate limits on the auth, call and agent routes."
+        ],
+        "result": "Feature-complete in May 2026 and Dockerised for deployment."
+      },
       "image": null,
-      "case_study": null,
+      "published": true
+    },
+    {
+      "slug": "cricket-academy-ai-assistant",
+      "name": "Cricket academy site + AI assistant",
+      "category": "Full-stack website with AI chatbot",
+      "summary": "Website for a cricket academy (programmes, fees, gallery, hall of fame) with an enquiry form, an admin follow-up dashboard and a Gemini assistant that answers only from published content.",
+      "stack": [
+        "FastAPI",
+        "Python",
+        "PostgreSQL",
+        "asyncpg",
+        "Alembic",
+        "Redis",
+        "Gemini",
+        "Next.js",
+        "React",
+        "Tailwind",
+        "Docker",
+        "nginx"
+      ],
+      "repo_url": null,
+      "demo_url": null,
+      "case_study": {
+        "problem": "A cricket academy needed a site, an enquiry pipeline and an assistant to answer parents' questions.",
+        "role": "Built the backend and the frontend myself.",
+        "decisions": [
+          "The assistant only reads published content through read-only tools, and hands personal details to the enquiry form instead of collecting them in chat.",
+          "Per-IP rate limits, per-session caps and limits on message length, history and tool rounds.",
+          "Uploaded photos are re-encoded with location data stripped.",
+          "Single-origin nginx deploy, with the refresh cookie scoped to the auth path."
+        ],
+        "result": "Live in production for the academy, with strict typing and 33 unit tests."
+      },
+      "image": null,
       "published": true
     },
     {
@@ -99,8 +323,8 @@
       ],
       "repo_url": "https://github.com/regmiaashish/jarvis",
       "demo_url": null,
-      "image": null,
       "case_study": null,
+      "image": null,
       "published": true
     },
     {
@@ -116,23 +340,23 @@
       ],
       "repo_url": "https://github.com/regmiaashish/cricket-management-system",
       "demo_url": null,
-      "image": null,
       "case_study": null,
+      "image": null,
       "published": true
     }
   ],
   "career": [
     {
-      "role": "Junior backend developer",
+      "role": "Full-stack developer (backend focus)",
       "company": "Fagoon AI",
       "period": "Now",
-      "summary": "Building and maintaining REST APIs and backend infrastructure across Fagoon AI's products. Core contributor to Fagoon Upgrade, an open-source, self-hosted AI platform."
+      "summary": "Designing and running multi-tenant SaaS backends at Fagoon AI: a gym platform (Adrenaline), a restaurant POS and an AI voice calling platform. Core contributor to Fagoon Upgrade, an open-source, self-hosted AI platform."
     },
     {
       "role": "Backend developer intern",
       "company": "Fagoon AI",
       "period": "2026",
-      "summary": "Built production APIs for the Gains Garage SaaS platform and Alliance's AI calling pipeline, integrating ElevenLabs, Twilio and Stripe."
+      "summary": "Built production APIs for the gym platform now called Adrenaline and an AI calling backend for a real-estate agency, integrating ElevenLabs, Twilio and Stripe."
     },
     {
       "role": "Python / Django intern",
@@ -151,8 +375,16 @@
         "Django",
         "Pydantic",
         "SQLAlchemy",
+        "asyncpg",
+        "Alembic",
         "PostgreSQL",
+        "Row-level security",
+        "pgvector",
         "MongoDB",
+        "Redis",
+        "Celery",
+        "ARQ",
+        "Socket.IO",
         "SQL"
       ]
     },
@@ -162,10 +394,24 @@
       "skills": [
         "OpenAI",
         "Gemini",
+        "Claude",
         "Ollama",
         "LangChain",
+        "RAG",
+        "Tool calling",
         "ElevenLabs",
-        "Twilio"
+        "Twilio",
+        "WhatsApp Cloud API"
+      ]
+    },
+    {
+      "title": "Frontend",
+      "description": "Enough of the front end to ship the whole feature.",
+      "skills": [
+        "TypeScript",
+        "React",
+        "Next.js",
+        "Tailwind"
       ]
     },
     {
@@ -173,10 +419,19 @@
       "description": "Shipping and running it: containers, cloud, payments and auth.",
       "skills": [
         "Docker",
+        "nginx",
+        "GitHub Actions",
         "GCP",
+        "Cloud Run",
+        "Google Cloud Storage",
+        "IBM Cloud Object Storage",
         "NeonDB",
         "Stripe",
-        "JWT"
+        "eSewa",
+        "Khalti",
+        "Fonepay",
+        "JWT",
+        "Argon2"
       ]
     }
   ]
