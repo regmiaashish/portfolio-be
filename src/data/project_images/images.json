@@ -1,0 +1,44 @@
+{
+  "cod2connect": {
+    "file": "cod2connect.webp",
+    "alt": "Connect by cod2connect, landing page: run your whole business from one place",
+    "width": 1440,
+    "height": 900
+  },
+  "ai-calling-platform": {
+    "file": "ai-calling-platform.webp",
+    "alt": "CallingAgent.AI landing page: your AI sales team that never sleeps",
+    "width": 1440,
+    "height": 900
+  },
+  "adrenaline": {
+    "file": "adrenaline.webp",
+    "alt": "Adrenaline landing page: lift, log, get rewarded",
+    "width": 1440,
+    "height": 900
+  },
+  "essential-rms": {
+    "file": "essential-rms.webp",
+    "alt": "Essential RMS restaurant portal sign-in: run the room, know the numbers",
+    "width": 1440,
+    "height": 900
+  },
+  "ai-home-design": {
+    "file": "ai-home-design.webp",
+    "alt": "AI home-design app for a construction company, showing a modern exterior",
+    "width": 1440,
+    "height": 900
+  },
+  "cricket-academy-ai-assistant": {
+    "file": "cricket-academy.webp",
+    "alt": "Cricket academy website home page with the AI assistant button",
+    "width": 1440,
+    "height": 900
+  },
+  "fagoon-upgrade": {
+    "file": "fagoon-upgrade.webp",
+    "alt": "Fagoon Upgrade chat screen with agents, workflows and knowledge base",
+    "width": 1440,
+    "height": 900
+  }
+}
