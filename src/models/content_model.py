@@ -83,3 +83,19 @@ class SkillGroup(_Timestamps, Base):
     description: Mapped[str] = mapped_column(String(300))
     skills: Mapped[list[str]] = mapped_column(JSONB, server_default="[]")
     position: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+
+
+class SiteAppearance(Base):
+    """The single appearance row (id is always 1): which template and palette the public site
+    uses (Phase 11). Values are validated by the API, not the database, so adding a template
+    needs no migration. A missing row means the defaults in content_schema."""
+
+    __tablename__ = "site_appearance"
+    __table_args__ = (CheckConstraint("id = 1", name="single_row"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=False)
+    template: Mapped[str] = mapped_column(String(30))
+    palette: Mapped[str] = mapped_column(String(30))
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )

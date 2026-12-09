@@ -5,8 +5,8 @@ import uuid
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
-from src.models.content_model import CareerEntry, Project, SiteProfile, SkillGroup
-from src.repositories.content_repo import PROFILE_ID
+from src.models.content_model import CareerEntry, Project, SiteAppearance, SiteProfile, SkillGroup
+from src.repositories.content_repo import APPEARANCE_ID, PROFILE_ID
 from src.services.content_service import ContentService
 from src.services.storage_service import PresignedUpload, StoredObject
 
@@ -34,6 +34,22 @@ class FakeProfileRepository:
                 setattr(self.profile, name, value)
         self.profile.updated_at = _now()
         return self.profile
+
+
+class FakeAppearanceRepository:
+    def __init__(self):
+        self.row: SiteAppearance | None = None
+
+    async def get(self) -> SiteAppearance | None:
+        return self.row
+
+    async def save(self, *, template: str, palette: str) -> SiteAppearance:
+        if self.row is None:
+            self.row = SiteAppearance(id=APPEARANCE_ID)
+        self.row.template = template
+        self.row.palette = palette
+        self.row.updated_at = _now()
+        return self.row
 
 
 class FakeOrderedRepository:
@@ -149,7 +165,10 @@ class ContentFakes:
         self.projects = FakeProjectRepository()
         self.career = FakeCareerRepository()
         self.skills = FakeSkillGroupRepository()
+        self.appearance = FakeAppearanceRepository()
         self.storage = storage
 
     def service(self) -> ContentService:
-        return ContentService(self.profiles, self.projects, self.career, self.skills, self.storage)
+        return ContentService(
+            self.profiles, self.projects, self.career, self.skills, self.storage, self.appearance
+        )

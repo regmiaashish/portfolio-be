@@ -19,6 +19,20 @@ from tests.content_fakes import ContentFakes, FakeStorage
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 from seed_content import load_seed, seed_content
 
+# The seeded projects, in order (src/data/seed_content.json).
+SEED_SLUGS = [
+    "cod2connect",
+    "ai-calling-platform",
+    "adrenaline",
+    "essential-rms",
+    "fagoon-upgrade",
+    "ai-home-design",
+    "alliance",
+    "cricket-academy-ai-assistant",
+    "jarvis",
+    "cricket-management-system",
+]
+
 CSRF = {"X-Requested-With": "portfolio-admin", "Origin": "http://localhost:5173"}
 ADMIN = "/api/v1/admin"
 IMAGE_KEY = f"{settings.s3_upload_prefix}projects/{uuid.uuid4()}.png"
@@ -81,17 +95,12 @@ def test_public_content_has_the_contract_shape(content_client, seeded):
 
     assert response.status_code == 200
     body = response.json()
-    assert set(body) == {"profile", "projects", "career", "skills", "updated_at"}
+    assert set(body) == {"profile", "projects", "career", "skills", "appearance", "updated_at"}
+    assert body["appearance"] == {"template": "console", "palette": "marigold"}
     assert body["profile"]["name"] == "Aashish Regmi"
     assert body["profile"]["phone"] == {"display": "+977 9840046034", "href": "tel:+9779840046034"}
     assert [s["kind"] for s in body["profile"]["socials"]] == ["github", "linkedin", "instagram"]
-    assert [p["slug"] for p in body["projects"]] == [
-        "fagoon-upgrade",
-        "gains-garage",
-        "alliance",
-        "jarvis",
-        "cricket-management-system",
-    ]
+    assert [p["slug"] for p in body["projects"]] == SEED_SLUGS
     assert set(body["projects"][0]) == {
         "id",
         "slug",
@@ -105,7 +114,12 @@ def test_public_content_has_the_contract_shape(content_client, seeded):
         "case_study",
     }
     assert [c["period"] for c in body["career"]] == ["Now", "2026", "2024"]
-    assert [s["title"] for s in body["skills"]] == ["Backend", "AI integration", "Infrastructure"]
+    assert [s["title"] for s in body["skills"]] == [
+        "Backend",
+        "AI integration",
+        "Frontend",
+        "Infrastructure",
+    ]
 
 
 def test_public_content_hides_unpublished_projects(content_client, seeded):
@@ -115,7 +129,7 @@ def test_public_content_hides_unpublished_projects(content_client, seeded):
     slugs = [p["slug"] for p in content_client.get("/api/v1/content").json()["projects"]]
 
     assert hidden.slug not in slugs
-    assert len(slugs) == 4
+    assert len(slugs) == len(SEED_SLUGS) - 1
 
 
 def test_public_content_cache_headers_and_etag(content_client, seeded):
@@ -231,16 +245,23 @@ def test_admin_content_includes_unpublished_and_positions(admin_client, seeded):
 
     body = admin_client.get(f"{ADMIN}/content").json()
 
-    assert len(body["projects"]) == 5
+    assert len(body["projects"]) == len(SEED_SLUGS)
     assert body["projects"][0]["published"] is False
-    assert [p["position"] for p in body["projects"]] == [0, 1, 2, 3, 4]
+    assert [p["position"] for p in body["projects"]] == list(range(len(SEED_SLUGS)))
     assert all("position" in item for item in body["career"] + body["skills"])
 
 
 def test_admin_content_on_an_empty_database(admin_client):
     body = admin_client.get(f"{ADMIN}/content").json()
 
-    assert body == {"profile": None, "projects": [], "career": [], "skills": [], "updated_at": None}
+    assert body == {
+        "profile": None,
+        "projects": [],
+        "career": [],
+        "skills": [],
+        "appearance": {"template": "console", "palette": "marigold"},
+        "updated_at": None,
+    }
 
 
 # --- Profile -------------------------------------------------------------------------------
@@ -298,7 +319,7 @@ def test_create_project_appends_at_the_end(admin_client, seeded):
     assert response.status_code == 201
     created = response.json()
     assert created["slug"] == "new-project"
-    assert created["position"] == 5
+    assert created["position"] == len(SEED_SLUGS)
     assert created["published"] is True
     assert admin_client.get("/api/v1/content").json()["projects"][-1]["slug"] == "new-project"
 
@@ -661,12 +682,12 @@ def test_seed_is_idempotent(fakes):
 
     assert first == [
         "profile: created",
-        "projects: created 5",
+        f"projects: created {len(SEED_SLUGS)}",
         "career: created 3",
-        "skills: created 3",
+        "skills: created 4",
     ]
     assert all(line.endswith("left unchanged") for line in second)
-    assert len(fakes.projects.items) == 5
+    assert len(fakes.projects.items) == len(SEED_SLUGS)
     assert fakes.profiles.profile.tagline == "Edited in the admin."
 
 
@@ -674,7 +695,8 @@ def test_seed_matches_the_validation_rules():
     seed = load_seed()
 
     assert seed["profile"].name == "Aashish Regmi"
-    assert seed["projects"][0].slug == "fagoon-upgrade"
+    assert [p.slug for p in seed["projects"]] == SEED_SLUGS
+    assert len(set(SEED_SLUGS)) == len(SEED_SLUGS)
     assert all(p.published for p in seed["projects"])
     assert all(p.image is None for p in seed["projects"])
 
@@ -874,11 +896,7 @@ def test_sitemap_lists_published_projects_in_order(admin_client, seeded, site_ur
         f"{SITE}/pitch",
         f"{SITE}/about",
         f"{SITE}/contact",
-        f"{SITE}/work/fagoon-upgrade",
-        f"{SITE}/work/gains-garage",
-        f"{SITE}/work/alliance",
-        f"{SITE}/work/jarvis",
-        f"{SITE}/work/cricket-management-system",
+        *(f"{SITE}/work/{slug}" for slug in SEED_SLUGS),
     ]
 
 
@@ -915,3 +933,62 @@ def test_sitemap_is_rate_limited(content_client, site_url):
 
     assert statuses[:30] == [200] * 30
     assert statuses[30] == 429
+
+
+# --- Appearance (Phase 11) -----------------------------------------------------------------
+
+
+def test_appearance_defaults_to_the_original_design_for_admin_too(admin_client, seeded):
+    body = admin_client.get(f"{ADMIN}/content").json()
+    assert body["appearance"] == {"template": "console", "palette": "marigold"}
+
+
+def test_update_appearance_changes_the_public_content_and_its_etag(admin_client, seeded):
+    before = admin_client.get("/api/v1/content")
+
+    response = admin_client.put(
+        f"{ADMIN}/appearance", json={"template": "zine", "palette": "putty"}, headers=CSRF
+    )
+
+    assert response.status_code == 200, response.text
+    assert response.json() == {"template": "zine", "palette": "putty"}
+    after = admin_client.get("/api/v1/content")
+    assert after.json()["appearance"] == {"template": "zine", "palette": "putty"}
+    assert after.headers["etag"] != before.headers["etag"]
+    assert admin_client.get(f"{ADMIN}/content").json()["appearance"]["template"] == "zine"
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        {"template": "nope", "palette": "putty"},
+        {"template": "zine", "palette": "nope"},
+        {"template": "zine"},
+        {"template": "zine", "palette": "putty", "extra": 1},
+    ],
+)
+def test_appearance_validation(admin_client, seeded, body):
+    response = admin_client.put(f"{ADMIN}/appearance", json=body, headers=CSRF)
+    assert_error(response, 422)
+    assert seeded.appearance.row is None
+
+
+def test_appearance_needs_csrf_and_superuser(content_client, seeded, fake_repo):
+    body = {"template": "zine", "palette": "putty"}
+    assert content_client.put(f"{ADMIN}/appearance", json=body, headers=CSRF).status_code == 401
+    login_as(content_client, make_user(fake_repo, email="user@example.com", is_superuser=False))
+    assert content_client.put(f"{ADMIN}/appearance", json=body, headers=CSRF).status_code == 403
+
+
+def test_appearance_without_csrf_header_is_rejected(admin_client, seeded):
+    response = admin_client.put(
+        f"{ADMIN}/appearance", json={"template": "zine", "palette": "putty"}
+    )
+    assert response.status_code == 403
+    assert seeded.appearance.row is None
+
+
+def test_stored_appearance_that_is_no_longer_offered_falls_back(content_client, seeded):
+    asyncio.run(seeded.appearance.save(template="retired-template", palette="putty"))
+    body = content_client.get("/api/v1/content").json()
+    assert body["appearance"] == {"template": "console", "palette": "marigold"}

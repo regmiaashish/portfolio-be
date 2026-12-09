@@ -56,7 +56,13 @@ Dates are merge dates. PR numbers are per repo (backend `portfolio-be`, frontend
 
 ## In progress
 
-Nothing. **Still open from Phase 8:** the origin TLS cutover ([`ORIGIN_TLS.md`](ORIGIN_TLS.md));
+**Phase 11: switchable templates and palettes** (branch `phase-11-templates` in both repos, not
+merged). Admin → Appearance picks one of 17 templates (Console plus the 10 v1 and 6 v2
+design options) and one of 14 palettes; table `site_appearance` (migration
+0008), `PUT /api/v1/admin/appearance`, `appearance` in `GET /api/v1/content` (see
+[`ADMIN_CMS_CONTRACT.md`](ADMIN_CMS_CONTRACT.md#appearance-template-and-palette-phase-11)). No row
+means Console + marigold, so the migration changes nothing visible. Deploy order: backend
+(migration) first, then the website. **Still open from Phase 8:** the origin TLS cutover ([`ORIGIN_TLS.md`](ORIGIN_TLS.md));
 until then Cloudflare -> VM traffic is plain HTTP (SSL "Flexible").
 
 ## Next

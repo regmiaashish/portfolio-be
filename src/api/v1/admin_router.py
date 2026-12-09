@@ -33,6 +33,8 @@ from src.schemas.content_schema import (
     AdminContentOut,
     AdminProjectOut,
     AdminSkillGroupOut,
+    AppearanceInput,
+    AppearanceOut,
     CareerInput,
     OrderInput,
     ProfileInput,
@@ -90,6 +92,19 @@ async def update_profile(
     profile = await service.update_profile(payload)
     _audit(admin, "updated the profile")
     return profile
+
+
+@router.put("/appearance", response_model=AppearanceOut, **_MUTATION)
+async def update_appearance(
+    payload: AppearanceInput,
+    admin: User = Depends(require_superuser),
+    service: ContentService = Depends(get_content_service),
+) -> AppearanceOut:
+    """Switch the public site's template and palette. Visitors get it with their next
+    GET /content (cached for at most a minute)."""
+    appearance = await service.update_appearance(payload)
+    _audit(admin, f"set the appearance to {appearance.template}/{appearance.palette}")
+    return appearance
 
 
 # --- Projects ----------------------------------------------------------------------------

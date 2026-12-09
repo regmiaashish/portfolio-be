@@ -293,3 +293,24 @@ detail view (`/admin/messages/:id`) that marks the message read when opened, wit
 (`mailto:` the sender, subject `Re: your message on aashish-regmi.com.np`), Copy email, Mark as
 unread, Retry email (only for failed), and Delete (confirm dialog). Message text is shown as
 plain text (pre-wrap), never as HTML.
+
+## Appearance: template and palette (Phase 11)
+
+The admin chooses how the public site looks; every template shows the same content.
+
+- **Table** `site_appearance` (migration `0008_site_appearance`): one row (`id = 1`), `template`,
+  `palette`, `updated_at`. No row means the defaults, `console` / `marigold` (the original design),
+  so deploying the migration changes nothing visible.
+- **Values** are validated by the API, not the database (`TemplateName`, `PaletteName` in
+  `src/schemas/content_schema.py`): templates `console calm festival launch swiss bento terminal
+  blueprint editorial desktop brutal system workstation pastel zine receipt blocks`;
+  palettes `marigold onebit putty lavender newsprint receipt tomato mellow cobalt midnight graphite
+  phosphor blueprint terracotta`. Adding
+  one needs no migration, only the Literal and the frontend registry
+  (`Portfolio-Website/src/appearance/registry.ts`). A stored value that is no longer offered is
+  served as the defaults (and logged).
+- **Public**: `GET /api/v1/content` includes `appearance: {template, palette}` (part of the ETag,
+  so a change is a new body; browsers may keep the old copy for up to `max-age=60`).
+- **Admin**: `GET /api/v1/admin/content` includes `appearance`; `PUT /api/v1/admin/appearance`
+  with `{template, palette}` (superuser + CSRF; unknown values or extra keys → 422) returns the
+  saved appearance and is audit-logged.

@@ -6,9 +6,10 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.core.exceptions import ConflictError, RepositoryError
-from src.models.content_model import CareerEntry, Project, SiteProfile, SkillGroup
+from src.models.content_model import CareerEntry, Project, SiteAppearance, SiteProfile, SkillGroup
 
 PROFILE_ID = 1
+APPEARANCE_ID = 1
 
 
 class ProfileRepository:
@@ -38,6 +39,35 @@ class ProfileRepository:
         except Exception as e:
             await self.session.rollback()
             raise RepositoryError("Error saving the profile.") from e
+
+
+class AppearanceRepository:
+    """The single site_appearance row."""
+
+    def __init__(self, session: AsyncSession):
+        self.session = session
+
+    async def get(self) -> SiteAppearance | None:
+        try:
+            return await self.session.get(SiteAppearance, APPEARANCE_ID)
+        except Exception as e:
+            raise RepositoryError("Error loading the appearance.") from e
+
+    async def save(self, *, template: str, palette: str) -> SiteAppearance:
+        try:
+            row = await self.session.get(SiteAppearance, APPEARANCE_ID)
+            if row is None:
+                row = SiteAppearance(id=APPEARANCE_ID, template=template, palette=palette)
+                self.session.add(row)
+            else:
+                row.template = template
+                row.palette = palette
+            await self.session.commit()
+            await self.session.refresh(row)
+            return row
+        except Exception as e:
+            await self.session.rollback()
+            raise RepositoryError("Error saving the appearance.") from e
 
 
 class OrderedRepository[M: (Project, CareerEntry, SkillGroup)]:

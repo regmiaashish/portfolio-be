@@ -12,6 +12,7 @@ from src.core.security import verify_token
 from src.models.user_model import User
 from src.repositories.contact_message_repo import ContactMessageRepository
 from src.repositories.content_repo import (
+    AppearanceRepository,
     CareerRepository,
     ProfileRepository,
     ProjectRepository,
@@ -233,4 +234,5 @@ def get_content_service(
         CareerRepository(session),
         SkillGroupRepository(session),
         storage,
+        AppearanceRepository(session),
     )
