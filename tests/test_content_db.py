@@ -62,9 +62,9 @@ async def test_seed_is_idempotent_and_repositories_work(tmp_path):
 
         assert first == [
             "profile: created",
-            "projects: created 5",
-            "career: created 3",
-            "skills: created 3",
+            f"projects: created {len(seed['projects'])}",
+            f"career: created {len(seed['career'])}",
+            f"skills: created {len(seed['skills'])}",
         ]
         assert all(line.endswith("left unchanged") for line in second)
 
@@ -75,14 +75,14 @@ async def test_seed_is_idempotent_and_repositories_work(tmp_path):
             }
             assert counts == {
                 "site_profile": 1,
-                "projects": 5,
-                "career_entries": 3,
-                "skill_groups": 3,
+                "projects": len(seed["projects"]),
+                "career_entries": len(seed["career"]),
+                "skill_groups": len(seed["skills"]),
             }
 
             service = _service(session)
             content = await service.public_content()
-            assert content.projects[0].slug == "fagoon-upgrade"
+            assert content.projects[0].slug == seed["projects"][0].slug
             assert content.profile.phone is not None
 
             # The unique index is the last line of defence against a duplicate slug.
@@ -98,7 +98,7 @@ async def test_seed_is_idempotent_and_repositories_work(tmp_path):
         async with sessions() as session:
             reordered = await ProjectRepository(session).list_all()
             assert [p.id for p in reordered] == reversed_ids
-            assert [p.position for p in reordered] == list(range(5))
+            assert [p.position for p in reordered] == list(range(len(seed["projects"])))
 
         # Phase 5: the resume_url column (migration 0005) round-trips, and the sitemap reads
         # only published projects.
@@ -113,7 +113,7 @@ async def test_seed_is_idempotent_and_repositories_work(tmp_path):
             assert home is not None
             reordered_slugs = [p.slug for p in await service.projects.list_published()]
             assert [slug for slug, _ in entries] == reordered_slugs
-            assert len(entries) == 5
+            assert len(entries) == len(seed["projects"])
 
         # Phase 11: no row means the original design; saving twice updates the single row.
         async with sessions() as session:
